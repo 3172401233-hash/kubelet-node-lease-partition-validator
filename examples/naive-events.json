@@ -1,0 +1,759 @@
+{
+  "description": "Deterministic unsafe trace: stale Lease overwrite, wrong eviction, and overlapping placements.",
+  "config": {
+    "lease_ttl_ms": 1000,
+    "tick_ms": 50,
+    "renew_interval_ms": 250,
+    "not_ready_deadline_multiplier": 2,
+    "eviction_grace_ms": 100,
+    "admission_delay_ms": 50,
+    "termination_grace_ms": 150,
+    "max_leases": 256,
+    "max_lease_bytes": 1048576,
+    "max_node_states": 256,
+    "max_node_state_bytes": 1048576,
+    "max_eviction_records": 1024,
+    "max_eviction_bytes": 4194304,
+    "max_waiting_pods": 1024,
+    "max_waiting_pod_bytes": 2097152,
+    "max_pods": 1024,
+    "max_pod_bytes": 4194304,
+    "max_trace_events": 4096,
+    "max_trace_bytes": 8388608,
+    "not_ready_deadline_ms": 2000
+  },
+  "events": [
+    {
+      "event_id": "naive-evt-000001",
+      "time_ms": 0,
+      "type": "node_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "naive initial Healthy node-a",
+      "data": {
+        "phase": "Healthy",
+        "ready": true,
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 1
+        },
+        "renew_time_ms": 0
+      }
+    },
+    {
+      "event_id": "naive-evt-000002",
+      "time_ms": 0,
+      "type": "node_state",
+      "severity": "info",
+      "node": "node-b",
+      "message": "naive initial Healthy node-b",
+      "data": {
+        "phase": "Healthy",
+        "ready": true,
+        "identity": {
+          "node": "node-b",
+          "kubelet_instance_id": "kubelet-b-instance-k1",
+          "certificate_fingerprint": "sha256:cert-b-current",
+          "lease_generation": 10,
+          "renewal_sequence": 1
+        },
+        "renew_time_ms": 0
+      }
+    },
+    {
+      "event_id": "naive-evt-000003",
+      "time_ms": 0,
+      "type": "node_state",
+      "severity": "info",
+      "node": "node-c",
+      "message": "naive initial Healthy node-c",
+      "data": {
+        "phase": "Healthy",
+        "ready": true,
+        "identity": {
+          "node": "node-c",
+          "kubelet_instance_id": "kubelet-c-instance-k1",
+          "certificate_fingerprint": "sha256:cert-c-current",
+          "lease_generation": 11,
+          "renewal_sequence": 1
+        },
+        "renew_time_ms": 0
+      }
+    },
+    {
+      "event_id": "naive-evt-000004",
+      "time_ms": 0,
+      "type": "pod_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "web-a-uid-1 Running on node-a",
+      "data": {
+        "uid": "web-a-uid-1",
+        "workload": "web",
+        "namespace": "default",
+        "node": "node-a",
+        "phase": "Running",
+        "created_at_ms": 0,
+        "running_at_ms": 0
+      }
+    },
+    {
+      "event_id": "naive-evt-000005",
+      "time_ms": 0,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000006",
+      "time_ms": 0,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000007",
+      "time_ms": 250,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 250ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 2
+        },
+        "delivered": true,
+        "renew_time_ms": 250
+      }
+    },
+    {
+      "event_id": "naive-evt-000008",
+      "time_ms": 250,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-250",
+      "data": {
+        "message_id": "lease-a-old-250",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 2
+        },
+        "renew_time_ms": 250,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000009",
+      "time_ms": 250,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000010",
+      "time_ms": 250,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000011",
+      "time_ms": 500,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 500ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 3
+        },
+        "delivered": false,
+        "renew_time_ms": 500
+      }
+    },
+    {
+      "event_id": "naive-evt-000012",
+      "time_ms": 500,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000013",
+      "time_ms": 500,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000014",
+      "time_ms": 750,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 750ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 4
+        },
+        "delivered": false,
+        "renew_time_ms": 750
+      }
+    },
+    {
+      "event_id": "naive-evt-000015",
+      "time_ms": 750,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000016",
+      "time_ms": 750,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000017",
+      "time_ms": 1000,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 1000ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 5
+        },
+        "delivered": false,
+        "renew_time_ms": 1000
+      }
+    },
+    {
+      "event_id": "naive-evt-000018",
+      "time_ms": 1000,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000019",
+      "time_ms": 1000,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000020",
+      "time_ms": 1250,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 1250ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 6
+        },
+        "delivered": false,
+        "renew_time_ms": 1250
+      }
+    },
+    {
+      "event_id": "naive-evt-000021",
+      "time_ms": 1250,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000022",
+      "time_ms": 1250,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000023",
+      "time_ms": 1300,
+      "type": "eviction_issued",
+      "severity": "error",
+      "node": "node-a",
+      "message": "naive eviction controller deletes web-a-uid-1",
+      "data": {
+        "eviction_id": "EV-naive-wrong-1",
+        "node": "node-a",
+        "workload": "web",
+        "pod_uid": "web-a-uid-1",
+        "reason": "NotReady based on controller cache",
+        "issued": true,
+        "partition_active": true,
+        "fence_generation": 100
+      }
+    },
+    {
+      "event_id": "naive-evt-000024",
+      "time_ms": 1300,
+      "type": "pod_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "web-a-uid-1 deletion requested while old node still runs it",
+      "data": {
+        "uid": "web-a-uid-1",
+        "workload": "web",
+        "node": "node-a",
+        "phase": "Deleting",
+        "updated_at_ms": 1300
+      }
+    },
+    {
+      "event_id": "naive-evt-000025",
+      "time_ms": 1300,
+      "type": "node_state",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive controller view changed Healthy -> NotReady",
+      "data": {
+        "phase": "NotReady",
+        "ready": false,
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 2
+        },
+        "renew_time_ms": 250,
+        "detection_latency_ms": 1050,
+        "deadline_ms": 2000
+      }
+    },
+    {
+      "event_id": "naive-evt-000026",
+      "time_ms": 1350,
+      "type": "pod_state",
+      "severity": "info",
+      "node": "node-b",
+      "message": "scheduler creates replacement without drain barrier",
+      "data": {
+        "uid": "web-b-uid-2",
+        "workload": "web",
+        "namespace": "default",
+        "node": "node-b",
+        "phase": "Scheduled",
+        "created_at_ms": 1350,
+        "updated_at_ms": 1350
+      }
+    },
+    {
+      "event_id": "naive-evt-000027",
+      "time_ms": 1500,
+      "type": "pod_state",
+      "severity": "error",
+      "node": "node-b",
+      "message": "replacement becomes Running before old container is deleted",
+      "data": {
+        "uid": "web-b-uid-2",
+        "workload": "web",
+        "namespace": "default",
+        "node": "node-b",
+        "phase": "Running",
+        "created_at_ms": 1350,
+        "updated_at_ms": 1500,
+        "running_at_ms": 1500
+      }
+    },
+    {
+      "event_id": "naive-evt-000028",
+      "time_ms": 1500,
+      "type": "kubelet_heartbeat",
+      "severity": "info",
+      "node": "node-a",
+      "message": "kubelet heartbeat at 1500ms",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 7
+        },
+        "delivered": false,
+        "renew_time_ms": 1500
+      }
+    },
+    {
+      "event_id": "naive-evt-000029",
+      "time_ms": 1500,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000030",
+      "time_ms": 1500,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000031",
+      "time_ms": 1600,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-500",
+      "data": {
+        "message_id": "lease-a-old-500",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 3
+        },
+        "renew_time_ms": 500,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000032",
+      "time_ms": 1600,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-750",
+      "data": {
+        "message_id": "lease-a-old-750",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 4
+        },
+        "renew_time_ms": 750,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000033",
+      "time_ms": 1600,
+      "type": "node_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "naive controller view changed NotReady -> Healthy",
+      "data": {
+        "phase": "Healthy",
+        "ready": true,
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 4
+        },
+        "renew_time_ms": 750,
+        "detection_latency_ms": 850,
+        "deadline_ms": 2000
+      }
+    },
+    {
+      "event_id": "naive-evt-000034",
+      "time_ms": 1600,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-1000",
+      "data": {
+        "message_id": "lease-a-old-1000",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 5
+        },
+        "renew_time_ms": 1000,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000035",
+      "time_ms": 1600,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-1250",
+      "data": {
+        "message_id": "lease-a-old-1250",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 6
+        },
+        "renew_time_ms": 1250,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000036",
+      "time_ms": 1600,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-old-1500",
+      "data": {
+        "message_id": "lease-a-old-1500",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 7
+        },
+        "renew_time_ms": 1500,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000037",
+      "time_ms": 1650,
+      "type": "kubelet_restart",
+      "severity": "info",
+      "node": "node-a",
+      "message": "actual kubelet restarts with new certificate identity",
+      "data": {
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k2-pid-202",
+          "certificate_fingerprint": "sha256:cert-a-new",
+          "lease_generation": 200,
+          "renewal_sequence": 1
+        }
+      }
+    },
+    {
+      "event_id": "naive-evt-000038",
+      "time_ms": 1700,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-new-k2",
+      "data": {
+        "message_id": "lease-a-new-k2",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k2-pid-202",
+          "certificate_fingerprint": "sha256:cert-a-new",
+          "lease_generation": 200,
+          "renewal_sequence": 1
+        },
+        "renew_time_ms": 1700,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000039",
+      "time_ms": 1750,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000040",
+      "time_ms": 1750,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000041",
+      "time_ms": 1800,
+      "type": "lease_accepted",
+      "severity": "warning",
+      "node": "node-a",
+      "message": "naive last-write-wins accepted lease-a-stale-replay",
+      "data": {
+        "message_id": "lease-a-stale-replay",
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 8
+        },
+        "renew_time_ms": 1500,
+        "accepted_by_arrival": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000042",
+      "time_ms": 1800,
+      "type": "node_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "naive reconciler publishes its current arrival-order lease view",
+      "data": {
+        "phase": "Healthy",
+        "ready": true,
+        "identity": {
+          "node": "node-a",
+          "kubelet_instance_id": "kubelet-a-instance-k1-pid-101",
+          "certificate_fingerprint": "sha256:cert-a-old",
+          "lease_generation": 100,
+          "renewal_sequence": 8
+        },
+        "renew_time_ms": 1500
+      }
+    },
+    {
+      "event_id": "naive-evt-000043",
+      "time_ms": 1950,
+      "type": "pod_state",
+      "severity": "info",
+      "node": "node-a",
+      "message": "old container deletion finally completes",
+      "data": {
+        "uid": "web-a-uid-1",
+        "workload": "web",
+        "node": "node-a",
+        "phase": "Terminated",
+        "terminated_at_ms": 1950,
+        "updated_at_ms": 1950
+      }
+    },
+    {
+      "event_id": "naive-evt-000044",
+      "time_ms": 2000,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-b",
+      "message": "unaffected api probe ok",
+      "data": {
+        "workload": "api",
+        "ok": true
+      }
+    },
+    {
+      "event_id": "naive-evt-000045",
+      "time_ms": 2000,
+      "type": "service_probe",
+      "severity": "info",
+      "node": "node-c",
+      "message": "unaffected metrics probe ok",
+      "data": {
+        "workload": "metrics",
+        "ok": true
+      }
+    }
+  ]
+}
